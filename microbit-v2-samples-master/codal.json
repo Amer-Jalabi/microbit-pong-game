@@ -1,0 +1,12 @@
+{
+    "target": {
+        "name": "codal-microbit-v2",
+        "url": "http://scc-source.lancs.ac.uk/scc.Y1/scc.131/codal-microbit-v2.git",
+        "branch": "master",
+        "type": "git"
+    },
+    "config":{
+        "MICROBIT_BLE_ENABLED" : 0,
+        "MICROBIT_BLE_PAIRING_MODE": 0
+    }
+}
