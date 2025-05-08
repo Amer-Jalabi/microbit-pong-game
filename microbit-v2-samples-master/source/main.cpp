@@ -3,26 +3,18 @@
 
 MicroBit uBit;
 
-// Set of global variables that store the state of the game, which can be modified by events from buttons, the network etc. 
+// Set of global variables that store the state of the game 
 // Seperate thread for drawing (infinite loop that performs a draw operation)
-// Regularly do commits
-// Check it works on lab machines
-// Count times ball touched the paddle
-// Keep comments (most)
+// Counts times ball touched the paddle in score
 
 // Set of states (ball moving (counting number of bounces on paddle), ball touches bottom (lost))
-// CHANGE THESE TO LOCAL VARIABLES I THINK
 
 // Current position of paddle {x, x}
 int paddleX[] = {1, 2};
 
-// Make sure these need to be public variables or maybe just in draw_scene
+extern "C" int update_ball_position_assembly(int ball[], int ball_direction[], int paddleX[], int *score);
 
-extern "C" int update_ball_position_assembly(int ball[], int ball_direction[], int paddleX[], int *gamePause);
-
-int update_ball_position(int ball[], int ball_direction[], int paddleX[], int *gamePause){
-
-    // Nothing checks if gamePause is positive or not (max speed or not but it's fine)
+int update_ball_position(int ball[], int ball_direction[], int paddleX[], int *score){
 
     // Variable to store game state. 0 -> still playing & 1 -> lost
     int lost = 0;
@@ -30,18 +22,18 @@ int update_ball_position(int ball[], int ball_direction[], int paddleX[], int *g
     // Check if ball is outside (at y >= 4)
     if(ball[1] >= 4) lost = 1; 
 
-    // Check if ball is in the 2 bottom corners between paddle and edge (like hitting a corner)
+    // Check if ball is in the 2 bottom corners between paddle and edge (like hitting a corner) (These 2 cases never happen when ball starts at 0, 0)
     // Left one
     if(ball[0] == 0 && ball[1] == 3 && (paddleX[0] == 0 || paddleX[0] == 1)){
         ball_direction[0] = 1;
         ball_direction[1] = 0;
-        gamePause -= 50;
+        (*score)++;
     }
     // Right one
     else if(ball[0] == 4 && ball[1] == 3 && (paddleX[0] == 3 || paddleX[0] == 2)){
         ball_direction[0] = 0;
         ball_direction[1] = 0;
-        gamePause -= 50;
+        (*score)++;
     }
     // Check if ball is at the top right corner
     else if(ball[0] == 4 && ball[1] == 0){
@@ -70,26 +62,26 @@ int update_ball_position(int ball[], int ball_direction[], int paddleX[], int *g
         else if(paddleX[0] - 1 == ball[0] && ball[1] == 3 && ball_direction[1] == 1 && ball_direction[0] == 1){
             ball_direction[0] = 0;
             ball_direction[1] = 0;
-            gamePause -= 50;
+            (*score)++;
         }
         // Right paddle corner: Ball is right of paddle & ball is y level above paddle & ball direction is left downwards
         else if(paddleX[1] + 1 == ball[0] && ball[1] == 3 && ball_direction[1] == 1 && ball_direction[0] == 0){
             ball_direction[0] = 1;
             ball_direction[1] = 0;
-            gamePause -= 50;
+            (*score)++;
         }
 
         // Check if ball is flat on the paddle (change y)
         // Check if ball moving right
         else if(ball_direction[0] == 1 && ball[0] + 1 == paddleX[1] && ball[1] == 3){
             ball_direction[1] = 0;
-            gamePause -= 50;
+            (*score)++;
         }
         
         // Else if ball is moving left
         else if(ball_direction[0] == 0 && ball[0] - 1 == paddleX[0] && ball[1] == 3){
             ball_direction[1] = 0;
-            gamePause -= 50;
+            (*score)++;
         }
     }
 
@@ -112,7 +104,11 @@ void draw_scene(){
     // Ball direction: {0 for left & 1 for right, 0 for upwards & 1 for downwards}.
     int ball_direction[] = {1, 1}; // Initially direction is right downwards
     // Variable to store the game speed (the amount of time it stops between each ball pixel move(in ms))
-    int gamePause = 1001;
+    int gamePause = 600;
+    // Variable to store current game state
+    int lost = 0;
+    // Variables to store current score and previous score
+    int score = 0, prevScore = 0;
 
     // Inital draw of the paddle (width 2 pixels (init at 1,4))
     uBit.display.image.setPixelValue(paddleX[0], 4, 255);
@@ -123,25 +119,30 @@ void draw_scene(){
 
     while(1){
 
-        // Time based on how fast the ball moves (20 paddle hits to reach max speed (-=50))
+        // Store the previous score
+        prevScore = score;
+
+        // Time based on how fast the ball moves
         fiber_sleep(gamePause);
         
         // Erase previous ball pixel
         uBit.display.image.setPixelValue(ball[0], ball[1], 0);
-
+        
         // Function that updates ball position and possibly direction (update_ball_position or update_ball_position_assembly)
-        int lost = update_ball_position_assembly(ball, ball_direction, paddleX, &gamePause);
-
+        lost = update_ball_position_assembly(ball, ball_direction, paddleX, &score);
+        
         // Draw ball
         uBit.display.image.setPixelValue(ball[0], ball[1], 255);
-
+        
         // Check if game is lost
-        if(lost){// End game (maybe display sad face then score)
+        if(lost){
             uBit.display.scroll("Game Over! You scored: ");
-            int score = (1001 - gamePause) / 50; // Smart way to calculate score from game speed variable
             uBit.display.scroll(score);
             uBit.display.scroll(" Points!");
         }
+
+        // Check if score increased by 1 (ball touched the paddle)
+        if(prevScore < score) gamePause -= (gamePause / 8); // Decrease gamePause by one-eighth (or * 7/8)
     }
 }
 

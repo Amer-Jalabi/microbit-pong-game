@@ -6,7 +6,7 @@ update_ball_position_assembly:
 	@ r0 has address of ball
 	@ r1 has address of ball_direction
 	@ r2 has address of paddleX
-    @ r3 has address of gamePause
+    @ r3 has address of score
 	
 	@ r4 has ball[1]
 	@ r5 has ball_direction[1]
@@ -24,9 +24,7 @@ update_ball_position_assembly:
 	blt lessthan
 
 	@ if greater than, then go to lost (cannot bge lost: too far)
-	ldr r7, =lost
-	bx r7
-
+	b lost
 
 	lessthan:
 	ldr r7, [r0] @ load ball[0] to r7
@@ -46,10 +44,10 @@ update_ball_position_assembly:
         mov r7, #0
 		str r7, [r1, #4] @ ball_direction[1] = 0
 
-		ldr r7, [r3] @ load gamePause's value to r7
-		sub r7, #50 @ subtract 50 from gamePause's value
-		str r7, [r3] @ store the subtracted value back to gamePause (memory location of gamePause)
-		b END
+		ldr r7, [r3] @ load score's value to r7
+		add r7, #1 @ add 1 to score
+		str r7, [r3] @ store the added value back to score (memory location of score)
+		b won
 	
 	
 	elif1:
@@ -69,10 +67,10 @@ update_ball_position_assembly:
 			str r7, [r1] @ ball_direction[0] = 0
 			str r7, [r1, #4] @ ball_direction[1] = 0
 
-			ldr r7, [r3] @ load gamePause's value to r7
-			sub r7, #50 @ subtract 50 from gamePause's value
-			str r7, [r3] @ store the subtracted value back to gamePause (memory location of gamePause)
-			b END
+			ldr r7, [r3] @ load score's value to r7
+			add r7, #1 @ add 1 to score
+			str r7, [r3] @ store the added value back to score (memory location of score)
+			b won
 	
 	elif2:
 		ldr r7, [r0] @ load ball[0] into r7
@@ -84,7 +82,7 @@ update_ball_position_assembly:
 		str r7, [r1] @ ball_direction[0] = 0
 		mov r7, #1
 		str r7, [r1, #4] @ ball_direction[1] = 1
-		b END
+		b won
 	
 	elif3:
 		ldr r7, [r0] @ load ball[0] into r7
@@ -95,7 +93,7 @@ update_ball_position_assembly:
 		mov r7, #1
 		str r7, [r1] @ ball_direction[0] = 1
 		str r7, [r1, #4] @ ball_direction[1] = 1
-		b END
+		b won
 	
 	else:
 		ldr r7, [r1] @ load ball_direction[0] into r7
@@ -106,7 +104,7 @@ update_ball_position_assembly:
 		bne elif4
 		mov r7, #0
 		str r7, [r1] @ ball_direction[0] = 0
-		b END
+		b won
 		
 		elif4:
 			ldr r5, [r1, #4] @ load ball_direction[1] to r5
@@ -116,7 +114,7 @@ update_ball_position_assembly:
 			bne elif5
 			mov r7, #1
 			str r7, [r1, #4] @ ball_direction[1] = 1
-			b END
+			b won
 			
 		elif5:
 			ldr r7, [r1] @ load ball[0] into r7
@@ -127,7 +125,7 @@ update_ball_position_assembly:
 			bne elif6
 			mov r7, #1
 			str r7, [r1] @ ball_direction[0] = 1
-			b END
+			b won
 			
 		elif6: @ stopped double check here (If I get an error good luck lmao :))
 			ldr r7, [r2] @ load the value of paddleX[0]
@@ -146,10 +144,10 @@ update_ball_position_assembly:
 			mov r7, #0
 			str r7, [r1] @ ball_direction[0] = 0
 			str r7, [r1, #4] @ ball_direction[1] = 0
-			ldr r7, [r3] @ load gamePause's value to r7
-			sub r7, #50 @ subtract 50 from gamePause's value
-			str r7, [r3] @ store the subtracted value back to gamePause (memory location of gamePause)
-			b END
+			ldr r7, [r3] @ load score's value to r7
+			add r7, #1 @ add 1 to score
+			str r7, [r3] @ store the added value back to score (memory location of score)
+			b won
 
 
 		elif7:
@@ -170,10 +168,10 @@ update_ball_position_assembly:
 			str r7, [r1] @ ball_direction[0] = 1
 			mov r7, #0
 			str r7, [r1, #4] @ ball_direction[1] = 0
-			ldr r7, [r3] @ load gamePause's value to r7
-			sub r7, #50 @ subtract 50 from gamePause's value
-			str r7, [r3] @ store the subtracted value back to gamePause (memory location of gamePause)
-			b END			
+			ldr r7, [r3] @ load score's value to r7
+			add r7, #1 @ add 1 to score
+			str r7, [r3] @ store the added value back to score (memory location of score)
+			b won			
 			
 		elif8:
 			ldr r7, [r1] @ load ball_direction[0] into r7
@@ -189,38 +187,41 @@ update_ball_position_assembly:
 
 			mov r7, #0
 			str r7, [r1, #4] @ ball_direction[1] = 0
-			ldr r7, [r3] @ load gamePause's value to r7
-			sub r7, #50 @ subtract 50 from gamePause's value
-			str r7, [r3] @ store the subtracted value back to gamePause (memory location of gamePause)
-			b END
+			ldr r7, [r3] @ load score's value to r7
+			add r7, #1 @ add 1 to score
+			str r7, [r3] @ store the added value back to score (memory location of score)
+			b won
 
 
 		elif9:
 			ldr r7, [r1] @ load ball_direction[0] into r7
 			cmp r7, #0
-			bne END
+			bne won
 			ldr r7, [r0] @ load ball[0] into r7
 			sub r7, #1
 			ldr r6, [r2] @ load paddleX[0] into r6
 			cmp r6, r7 @ compare paddleX[0] with ball[0] - 1
-			bne END
+			bne won
 			cmp r4, #3 @ compare ball[1] with 3
-			bne END
+			bne won
 
 			mov r7, #0
 			str r7, [r1, #4] @ ball_direction[1] = 0
-			ldr r7, [r3] @ load gamePause's value to r7
-			sub r7, #50 @ subtract 50 from gamePause's value
-			str r7, [r3] @ store the subtracted value back to gamePause (memory location of gamePause)
-			b END
+			ldr r7, [r3] @ load score's value to r7
+			add r7, #1 @ add 1 to score
+			str r7, [r3] @ store the added value back to score (memory location of score)
+			b won
 
 
 	
 	lost:
-	mov r0, #1 @ store return value as 1 (r0 is return register)
-	b END @ might be unnecessary if nothing under here (just add b end above lost then)
+		mov r2, r0 @ store address of ball[0] into r2, because r0 is for the return value
+		mov r0, #1 @ store return value as 1 (r0 is return register)
+		b END @ might be unnecessary if nothing under here (just add b end above lost then)
 	
-	mov r0, #0
+	won:
+		mov r2, r0 @ store address of ball[0] into r2, because r0 is for the return value
+		mov r0, #0 @ return value = 0 (lost = 0 (false))
 
 	END:
 		@ Change ball position
@@ -229,16 +230,16 @@ update_ball_position_assembly:
 		beq equals1
 
 		@ ball[0]++
-		ldr r6, [r0] @ load ball[0] to r6
+		ldr r6, [r2] @ load ball[0] to r6
 		add r6, #1
-		str r6, [r0] @ store ball[0]++
+		str r6, [r2] @ store ball[0]++
 		b branch
 
 	equals1:
 		@ ball[0]--  {equals}
-		ldr r6, [r0] @ load ball[0] to r6
+		ldr r6, [r2] @ load ball[0] to r6
 		sub r6, #1
-		str r6, [r0] @ store ball[0]--
+		str r6, [r2] @ store ball[0]--
 
 	branch:
 		ldr r5, [r1, #4] @ load ball_direction[1] into r5
@@ -246,16 +247,16 @@ update_ball_position_assembly:
 		beq equals2
 
 		@ ball[1]++
-		ldr r6, [r0, #4] @ load ball[1] to r6
+		ldr r6, [r2, #4] @ load ball[1] to r6
 		add r6, #1
-		str r6, [r0, #4] @ store ball[1]++
+		str r6, [r2, #4] @ store ball[1]++
 		b return
 
 	equals2:
 		@ ball[1]-- {equals}
-		ldr r6, [r0, #4] @ load ball[1] to r6
+		ldr r6, [r2, #4] @ load ball[1] to r6
 		sub r6, #1
-		str r6, [r0, #4] @ store ball[1]--
+		str r6, [r2, #4] @ store ball[1]--
 	
 	return:
 		pop {r4, r5, r6, r7}
